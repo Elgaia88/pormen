@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kuis Konflik & Integrasi Sosial</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --correct: #27ae60;
+            --wrong: #c0392b;
+            --bg: #f4f7f6;
+            --text: #2c3e50;
+            --card: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            background: var(--card);
+            width: 90%;
+            max-width: 800px;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .hidden { display: none; }
+
+        /* Setup Screen */
+        input[type="text"] {
+            padding: 12px;
+            width: 70%;
+            margin: 20px 0;
+            border: 2px solid #bdc3c7;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+
+        button.main-btn {
+            padding: 15px 30px;
+            background-color: var(--secondary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        button.main-btn:hover { background-color: #2980b9; }
+
+        /* Quiz UI */
+        #timer {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--wrong);
+            margin-bottom: 10px;
+        }
+
+        .question-box {
+            font-size: 1.3rem;
+            margin: 20px 0;
+            font-weight: 600;
+            line-height: 1.5;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .option-btn {
+            background-color: #e8f4fd; /* Warna latar berbeda dari font */
+            border: 2px solid #3498db;
+            padding: 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            text-align: left;
+            font-size: 1.1rem;
+            color: #1a252f; /* Warna font kontras */
+            transition: all 0.2s;
+        }
+
+        .option-btn:hover:not([disabled]) {
+            background-color: #d1e9fb;
+        }
+
+        .correct { background-color: var(--correct) !important; color: white !important; border-color: #1e8449 !important; }
+        .wrong { background-color: var(--wrong) !important; color: white !important; border-color: #922b21 !important; }
+
+        /* Review Section */
+        .review-container {
+            max-height: 400px;
+            overflow-y: auto;
+            text-align: left;
+            margin-top: 25px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            background: #fafafa;
+        }
+
+        .review-item {
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="start-screen" class="container">
+        <h1>Kuis Konflik & Integrasi Sosial</h1>
+        <p>Silakan masukkan nama Anda:</p>
+        <input type="text" id="username" placeholder="Nama Lengkap...">
+        <p>Durasi: <strong>15 Detik per Soal</strong></p>
+        <button class="main-btn" onclick="startQuiz()">Mulai Kuis</button>
+    </div>
+
+    <div id="quiz-screen" class="container hidden">
+        <div id="timer">15</div>
+        <div id="progress">Soal 1 / 25</div>
+        <div class="question-box" id="question-text"></div>
+        <div class="options-grid" id="options-container"></div>
+    </div>
+
+    <div id="result-screen" class="container hidden">
+        <h2>Hasil Kuis</h2>
+        <p id="player-greeting"></p>
+        <h1 id="final-score" style="font-size: 4rem; color: var(--secondary); margin: 10px 0;">0</h1>
+        <div class="review-container" id="review-area"></div>
+        <br>
+        <button class="main-btn" onclick="location.reload()">Ulangi Kuis</button>
+    </div>
+
+    <script>
+        const rawQuestions = [
+            { q: "Apa arti kata 'konflik' yang berasal dari bahasa Latin 'configere'?", a: "Saling memukul", o: ["Saling merangkul", "Saling memukul", "Saling bicara", "Saling membantu"] },
+            { q: "Siapa ahli yang menyebut konflik sebagai proses menantang pihak lawan disertai ancaman atau kekerasan?", a: "Soerjono Soekanto", o: ["Soerjono Soekanto", "Lewis A. Coser", "Ralf Dahrendorf", "George Simmel"] },
+            { q: "Menurut Lewis A. Coser, konflik adalah perjuangan nilai untuk maksud berikut, kecuali...", a: "Membangun kerjasama", o: ["Menetralkan lawan", "Mencederai lawan", "Melenyapkan lawan", "Membangun kerjasama"] },
+            { q: "Gillin dan Gillin melihat konflik terjadi karena perbedaan fisik, emosi, kebudayaan, dan...", a: "Perilaku", o: ["Kekayaan", "Perilaku", "Jabatan", "Nasib"] },
+            { q: "Berikut adalah faktor penyebab konflik menurut Soerjono Soekanto, kecuali...", a: "Persamaan tujuan", o: ["Perbedaan individu", "Perbedaan kebudayaan", "Perbedaan kepentingan", "Persamaan tujuan"] },
+            { q: "Konflik antara peran-peran sosial dalam keluarga atau profesi dikemukakan oleh...", a: "Ralf Dahrendorf", o: ["Ralf Dahrendorf", "Soerjono Soekanto", "William F. Ogburn", "Meyer Nimkoff"] },
+            { q: "Apa contoh konflik rasial yang disebutkan dalam materi?", a: "Kulit hitam vs kulit putih di Afrika Selatan", o: ["Buruh vs Pengusaha", "Antarpartai politik", "Kulit hitam vs kulit putih di Afrika Selatan", "Sengketa wilayah minyak"] },
+            { q: "Konflik antara buruh dan pengusaha termasuk dalam bentuk konflik...", a: "Kelas sosial", o: ["Pribadi", "Rasial", "Politik", "Kelas sosial"] },
+            { q: "Konflik antarnegara mengenai eksplorasi minyak di perbatasan adalah contoh konflik...", a: "Internasional", o: ["Internasional", "Politik", "Rasial", "Pribadi"] },
+            { q: "Apa salah satu segi positif dari konflik sosial?", a: "Meningkatkan solidaritas sesama anggota kelompok", o: ["Kerusakan harta benda", "Meningkatkan solidaritas sesama anggota kelompok", "Jatuhnya korban manusia", "Munculnya dominasi pemenang"] },
+            { q: "Penanganan konflik di mana pihak ketiga memberikan nasihat namun tidak mutlak disebut...", a: "Mediasi", o: ["Konsiliasi", "Mediasi", "Arbitrase", "Rekonsiliasi"] },
+            { q: "Penanganan konflik di mana pihak ketiga memberikan keputusan yang wajib diterima disebut...", a: "Arbitrase", o: ["Konsiliasi", "Mediasi", "Arbitrase", "Kompromi"] },
+            { q: "Bentuk pengendalian konflik melalui lembaga tertentu untuk diskusi yang adil disebut...", a: "Konsiliasi", o: ["Konsiliasi", "Mediasi", "Arbitrase", "Amalgamasi"] },
+            { q: "Apa cara pengendalian konflik menurut George Simmel yang melibatkan pemulihan persahabatan?", a: "Rekonsiliasi", o: ["Kompromi", "Saling memaafkan", "Rekonsiliasi", "Kemenangan satu pihak"] },
+            { q: "Apa pengertian integrasi sosial?", a: "Proses penyesuaian unsur yang berbeda menjadi satu kesatuan", o: ["Proses perselisihan antar kelompok", "Proses penyesuaian unsur yang berbeda menjadi satu kesatuan", "Proses pemisahan diri dari masyarakat", "Proses penolakan budaya asing"] },
+            { q: "Siapa tokoh yang mengemukakan syarat terwujudnya integrasi sosial?", a: "William F. Ogburn dan Meyer Nimkoff", o: ["Soerjono Soekanto", "William F. Ogburn dan Meyer Nimkoff", "George Simmel", "Ralf Dahrendorf"] },
+            { q: "Integrasi akan lebih cepat terjadi jika tingkat kemajemukan masyarakat bersifat...", a: "Homogen", o: ["Heterogen", "Homogen", "Multikultural", "Beragam"] },
+            { q: "Makin sering anggota masyarakat datang dan pergi (mobilitas geografis), maka integrasi akan...", a: "Makin sulit", o: ["Makin cepat", "Makin sulit", "Tetap saja", "Sangat mudah"] },
+            { q: "Integrasi yang dipersatukan oleh prinsip Bhinneka Tunggal Ika disebut integrasi...", a: "Normatif", o: ["Normatif", "Fungsional", "Koersif", "Asimilasi"] },
+            { q: "Integrasi antara Suku Bugis (pelaut) dan Suku Minang (pedagang) adalah contoh integrasi...", a: "Fungsional", o: ["Normatif", "Fungsional", "Koersif", "Akulturasi"] },
+            { q: "Integrasi yang menggunakan kekerasan atau kekuasaan penguasa disebut integrasi...", a: "Koersif", o: ["Normatif", "Fungsional", "Koersif", "Akulturasi"] },
+            { q: "Proses sosial untuk mengurangi perbedaan dan melebur menjadi satu kesatuan disebut...", a: "Asimilasi", o: ["Asimilasi", "Akulturasi", "Amalgamasi", "Konsiliasi"] },
+            { q: "Perpaduan kebudayaan India dan Indonesia pada Candi Borobudur disebut...", a: "Akulturasi", o: ["Asimilasi", "Akulturasi", "Amalgamasi", "Arbitrase"] },
+            { q: "Apa istilah untuk perkawinan campuran antara dua pendukung kebudayaan berbeda?", a: "Amalgamasi", o: ["Asimilasi", "Akulturasi", "Amalgamasi", "Konsiliasi"] },
+            { q: "Adanya musuh bersama dari luar cenderung akan...", a: "Memperkuat kesatuan kelompok", o: ["Menghancurkan kelompok", "Memperkuat kesatuan kelompok", "Mempercepat konflik internal", "Menimbulkan asimilasi"] }
+        ];
+
+        let quizData = [];
+        let currentIndex = 0;
+        let score = 0;
+        let timerInterval;
+        let timeLeft = 15;
+        let playerName = "";
+        let answersHistory = [];
+
+        function shuffle(array) {
+            return array.sort(() => Math.random() - 0.5);
+        }
+
+        function startQuiz() {
+            playerName = document.getElementById('username').value;
+            if (!playerName) {
+                alert("Masukkan nama terlebih dahulu!");
+                return;
+            }
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            
+            // Acak soal dan acak pilihan jawaban di dalam tiap soal
+            quizData = shuffle([...rawQuestions]).map(item => {
+                return { ...item, o: shuffle([...item.o]) };
+            });
+            
+            showQuestion();
+        }
+
+        function showQuestion() {
+            resetTimer();
+            const current = quizData[currentIndex];
+            document.getElementById('progress').innerText = `Soal ${currentIndex + 1} / ${quizData.length}`;
+            document.getElementById('question-text').innerText = current.q;
+            
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            current.o.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = opt;
+                btn.onclick = () => selectAnswer(opt, btn);
+                container.appendChild(btn);
+            });
+
+            startTimer();
+        }
+
+        function startTimer() {
+            timeLeft = 15;
+            document.getElementById('timer').innerText = timeLeft;
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timer').innerText = timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    autoCorrect();
+                }
+            }, 1000);
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+        }
+
+        function selectAnswer(selected, btn) {
+            resetTimer();
+            const correct = quizData[currentIndex].a;
+            const isCorrect = (selected === correct);
+            
+            if (isCorrect) {
+                btn.classList.add('correct');
+                score++;
+            } else {
+                btn.classList.add('wrong');
+                showRightAnswer();
+            }
+
+            saveHistory(selected, correct, isCorrect);
+            disableOptions();
+            nextStep();
+        }
+
+        function autoCorrect() {
+            showRightAnswer();
+            saveHistory("Waktu Habis", quizData[currentIndex].a, false);
+            disableOptions();
+            nextStep();
+        }
+
+        function showRightAnswer() {
+            const btns = document.querySelectorAll('.option-btn');
+            btns.forEach(b => {
+                if (b.innerText === quizData[currentIndex].a) {
+                    b.classList.add('correct');
+                }
+            });
+        }
+
+        function saveHistory(user, correct, status) {
+            answersHistory.push({
+                q: quizData[currentIndex].q,
+                user: user,
+                correct: correct,
+                status: status
+            });
+        }
+
+        function disableOptions() {
+            const btns = document.querySelectorAll('.option-btn');
+            btns.forEach(b => b.disabled = true);
+        }
+
+        function nextStep() {
+            setTimeout(() => {
+                currentIndex++;
+                if (currentIndex < quizData.length) {
+                    showQuestion();
+                } else {
+                    showResults();
+                }
+            }, 2000);
+        }
+
+        function showResults() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            
+            const finalScoreValue = (score / quizData.length) * 100;
+            document.getElementById('player-greeting').innerText = `Kerja bagus, ${playerName}!`;
+            document.getElementById('final-score').innerText = Math.round(finalScoreValue);
+
+            const reviewArea = document.getElementById('review-area');
+            reviewArea.innerHTML = '<h3>Review Jawaban:</h3>';
+            
+            answersHistory.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = 'review-item';
+                div.innerHTML = `
+                    <strong>${index + 1}. ${item.q}</strong><br>
+                    <span style="color: ${item.status ? 'green' : 'red'}">Jawaban Anda: ${item.user}</span><br>
+                    ${!item.status ? `<span style="color: green">Jawaban Benar: ${item.correct}</span>` : ''}
+                `;
+                reviewArea.appendChild(div);
+            });
+        }
+    </script>
+</body>
+</html>
